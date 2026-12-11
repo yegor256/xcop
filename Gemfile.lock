@@ -47,7 +47,7 @@ GEM
     differ (0.1.2)
     drb (2.2.3)
     ellipsized (0.3.0)
-    erb (6.0.7)
+    erb (6.1.0)
     ffi (1.17.4-aarch64-linux-gnu)
     ffi (1.17.4-aarch64-linux-musl)
     ffi (1.17.4-arm-linux-gnu)
