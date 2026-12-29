@@ -156,6 +156,27 @@ class TestXcop < Minitest::Test
     end
   end
 
+  def test_fix_keeps_runtime_namespaces_in_stylesheets
+    Dir.mktmpdir('test_ns_runtime') do |dir|
+      f = File.join(dir, 'runtime.xml')
+      File.write(f, <<-XML)
+<?xml version="1.0"?>
+<t:transform xmlns:t="http://www.w3.org/1999/XSL/Transform" xmlns:foo="urn:foo" version="1.0">
+  <t:param name="expression"/>
+  <t:template match="/" xmlns:dyn="http://exslt.org/dynamic" xmlns:bar="urn:bar">
+    <t:value-of select="dyn:evaluate($expression)"/>
+  </t:template>
+</t:transform>
+      XML
+      doc = Xcop::Document.new(f)
+      doc.fix
+      namespaces = Nokogiri::XML(File.read(f)).collect_namespaces
+      assert_equal('urn:foo', namespaces['xmlns:foo'], 'The runtime XPath may use a prefix declared at the root')
+      assert_equal('urn:bar', namespaces['xmlns:bar'], 'The runtime XPath may use a locally declared prefix')
+      assert_empty(doc.diff, 'Formatting the stylesheet again should produce no changes')
+    end
+  end
+
   def test_fix_keeps_xpath_attribute_namespace
     Dir.mktmpdir('test_ns_used_xpath') do |dir|
       f = File.join(dir, 'ns.xml')
