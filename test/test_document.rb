@@ -177,6 +177,37 @@ class TestXcop < Minitest::Test
     end
   end
 
+  def test_fix_keeps_namespaces_in_simplified_xslt
+    Dir.mktmpdir('test_ns_simplified') do |dir|
+      f = File.join(dir, 'simplified.xml')
+      File.write(f, <<-XML)
+<?xml version="1.0"?>
+<out t:version="1.0" xmlns:t="http://www.w3.org/1999/XSL/Transform" xmlns:foo="urn:foo">
+  <t:value-of select="document('')/*/namespace::*[name()='foo']"/>
+</out>
+      XML
+      doc = Xcop::Document.new(f)
+      doc.fix
+      uri = Nokogiri::XML(File.read(f)).xpath("string(/*/namespace::*[name()='foo'])")
+      assert_equal('urn:foo', uri, 'The simplified stylesheet should still see its namespace at runtime')
+      assert_empty(doc.diff, 'Formatting the simplified stylesheet again should produce no changes')
+    end
+  end
+
+  def test_fix_ignores_nested_xslt_version
+    Dir.mktmpdir('test_ns_version') do |dir|
+      f = File.join(dir, 'ordinary.xml')
+      File.write(f, <<-XML)
+<?xml version="1.0"?>
+<out version="1.0" xmlns:t="http://www.w3.org/1999/XSL/Transform" xmlns:foo="urn:foo">
+  <child t:version="1.0"/>
+</out>
+      XML
+      Xcop::Document.new(f).fix
+      refute_includes(File.read(f), 'xmlns:foo', 'Only a root XSLT version attribute identifies a stylesheet')
+    end
+  end
+
   def test_fix_keeps_xpath_attribute_namespace
     Dir.mktmpdir('test_ns_used_xpath') do |dir|
       f = File.join(dir, 'ns.xml')
