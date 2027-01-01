@@ -58,6 +58,8 @@ class Xcop::Document
 
   XSI_NS = 'http://www.w3.org/2001/XMLSchema-instance'.freeze
 
+  XSLT_NS = 'http://www.w3.org/1999/XSL/Transform'.freeze
+
   PREFIX_LISTS = %w[exclude-result-prefixes extension-element-prefixes].freeze
 
   private
@@ -198,7 +200,12 @@ class Xcop::Document
   # a declared namespace (dropping the declaration is the static error
   # XTSE0808). The token +#default+ refers to the default namespace. See
   # #165.
+  # XSLT can resolve prefixes in XPath expressions supplied at runtime,
+  # even when the prefix never appears in the stylesheet itself. See #239.
+  # A simplified stylesheet uses a literal result element with an
+  # xsl:version attribute as its root (XSLT 1.0, section 2.3).
   def unused(xml)
+    return Set.new if xml.at_xpath('/xsl:* | /*[@xsl:version]', 'xsl' => XSLT_NS)
     used = Set.new
     declared = Set.new
     xml.traverse do |node|
